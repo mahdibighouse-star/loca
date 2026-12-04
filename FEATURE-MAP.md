@@ -74,6 +74,11 @@ next. C waits for an outside provider or a later stage.
 
 ## Switching the database on
 
-Once an email sender is set up (Supabase, Authentication, Emails, SMTP): paste the two values back into `config.js`
-(they are in its comment), redeploy, sign up at `/pro/`, and approve the first owner with one SQL line
-(see "Database" in `README.md`). Features 1 to 6 then work on real data with no schema change.
+Once an email sender is set up (Supabase, Authentication, Emails, SMTP): put the project URL and publishable key in
+`config.js`, redeploy, sign up at `/pro/`, and approve the first owner with one SQL line:
+
+```sql
+update public.profiles set role = 'owner', approved = true where email = '<owner e-mail>';
+```
+
+Features 1 to 6 then work on real data with no schema change.
