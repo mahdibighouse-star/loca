@@ -459,7 +459,7 @@ input.sw:checked{background:var(--green)}input.sw:checked::after{transform:trans
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ENV = window.ENV || {}, SB_URL = ENV.SB_URL || '', SB_KEY = ENV.SB_KEY || '';
+const ENV = window.ENV || {}, SB_URL = ENV.SB_URL || '', SB_KEY = ENV.SB_KEY || '', GOOGLE = !!ENV.GOOGLE;
 const LIVE = !!(SB_URL && SB_KEY && window.supabase);      // config.js empty: preview mode, no sign-in, sample cars, nothing saved
 const sbFetch = (url, init = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); return fetch(url, {...init, signal:init.signal || c.signal}).finally(() => clearTimeout(t)); };
 const sb = LIVE ? window.supabase.createClient(SB_URL, SB_KEY, {global:{fetch:sbFetch}}) : null;
@@ -734,7 +734,7 @@ const V = {
 
   login: () => { const up = LG === 'signup';
     return `<header class="page"><h1>${up ? 'Create your account' : 'Welcome back'}</h1><p>${up ? 'Book cars, sign contracts and message the owner from your phone.' : 'Sign in to see your trips and your contracts.'}</p></header>
-    <div class="form"><button type="button" class="gbtn" data-act="google">${G_LOGO} Continue with Google</button><div class="or"><span>or with e-mail</span></div>
+    <div class="form">${GOOGLE ? `<button type="button" class="gbtn" data-act="google">${G_LOGO} Continue with Google</button><div class="or"><span>or with e-mail</span></div>` : ''}
       <form data-submit="${up ? 'signup' : 'login'}" novalidate>
         ${up ? '<label class="fld"><span>Your name</span><input id="lg-name" required autocomplete="name"></label>' : ''}
         <label class="fld"><span>E-mail</span><input type="email" id="lg-email" required autocomplete="email" inputmode="email"></label>

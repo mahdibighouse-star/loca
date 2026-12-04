@@ -65,12 +65,10 @@ next. C waits for an outside provider or a later stage.
 | 14 | Calendar feed | C | a "Subscribe" link on the Schedule page | the owner's phone calendar shows hand-overs and returns | inherited `ics` edge function rewritten | S |
 | 15 | Team and roles | C | staff accounts with limited rights | invite by email, approve | `profiles.role` gains `staff`, policies widened | M |
 
-## Design debt to clear alongside
+## Design debt
 
-- The renter app and the sign-in screen still use the first-pass style (italic, uppercase, two-tone titles). Bring them
-  to the owner app's pass-two type and the plate signature when building 5 and 6.
-- "Continue with Google" is shown but Google sign-in is not set up on the new project; hide it until it is.
-- Older inherited CSS still sits before the Loca section of `pro/index.html` (see `DESIGN.md`, known debt).
+Cleared on 2026-12-05 (#9): unused inherited CSS removed, sign-in titles on one line in the current type, Google
+sign-in hidden until `GOOGLE: true` in `config.js`.
 
 ## Switching the database on
 
