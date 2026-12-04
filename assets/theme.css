@@ -1,0 +1,40 @@
+/* Loca design tokens, shared by the owner app (/pro/), the renter app (/app/) and the motion harness.
+   Placeholder identity until the brand is designed: a light canvas floating on night ink, white cards with large radii,
+   Exo 2 italic for titles and figures, Jost for text, cobalt as the single signal colour (the blue band of a number plate).
+   Status colours stay semantic (ok, warn, bad, info) and never double as the accent. */
+:root{
+  color-scheme:light;
+  --ground:#0b1020;
+  --bg:#eceef2; --surface:#ffffff; --surface-2:#f3f4f7; --rail:#f6f7fa; --pop:#ffffff; --line:#dde1e8; --fg:#121726; --muted:#5d6477;
+  --signal:#1f4fd1; --signal-ink:#ffffff; --ink-card:#121726; --ink-mute:#9aa3b8;
+  --accent:#1a44c0; --accent-fg:#ffffff; --accent-soft:#e3e9fb; --gloss:#8a5a12; --gloss-soft:#f6ecd8;
+  --ok:#1f7a45; --ok-soft:#e1f3e8; --warn:#9a5a06; --warn-soft:#fbeed6; --bad:#b4302b; --bad-soft:#f9e2e0;
+  --info:#1b6b7c; --info-soft:#dff0f3;
+  --glow:rgba(31,79,209,.28);
+  --stage-a:#f7f9fc; --stage-b:#dde2eb;
+  --shadow:0 8px 20px rgba(18,23,38,.06); --shadow-pop:0 8px 20px rgba(18,23,38,.08);
+  --f-display:"Exo 2",system-ui,sans-serif; --f-body:Jost,system-ui,sans-serif; --f-mono:Jost,system-ui,sans-serif;
+  --r:22px; --r-tile:18px; --r-in:12px; --r-btn:6px;
+  --ease:cubic-bezier(.23,1,.32,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10141f; --surface:#171c2a; --surface-2:#1d2334; --rail:#141927; --pop:#242b3e; --line:#2a3145; --fg:#e8eaf1; --muted:#9ba3b8;
+  --ink-card:#0b1020;
+  --signal:#5b7cff; --signal-ink:#07102a;
+  --accent:#8ea6ff; --accent-fg:#07102a; --accent-soft:#1c2750; --gloss:#d9b25c; --gloss-soft:#2e2612;
+  --ok:#5fcf8a; --ok-soft:#14321f; --warn:#e2b25a; --warn-soft:#352811; --bad:#f08379; --bad-soft:#3a1c19;
+  --info:#6cc3d4; --info-soft:#12303a;
+  --glow:rgba(91,124,255,.22);
+  --stage-a:#e6eaf2; --stage-b:#b0b8ca;
+  --shadow:0 8px 20px rgba(0,0,0,.25); --shadow-pop:0 8px 20px rgba(0,0,0,.35);
+}
+/* Browser surfaces carry the palette too */
+::selection{background:var(--accent-soft);color:var(--fg)}
+html{scrollbar-color:var(--line) transparent}
+
+/* The wordmark: a number plate. Cobalt band on the left, the name set in the display italic, drawn in the current colour.
+   Size it with font-size on the element. */
+.mark{display:inline-flex;align-items:center;font:italic 800 1em/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;
+  padding:.3em .6em .28em .78em;border:.11em solid currentColor;border-radius:.3em;white-space:nowrap;position:relative;overflow:hidden;text-decoration:none}
+.mark::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.34em;background:var(--signal)}

@@ -1,0 +1,18 @@
+{
+  "name": "Loca Owner",
+  "short_name": "Loca",
+  "description": "Fleet, contracts, bookings, clients and payments for the car rental owner.",
+  "id": "/pro/",
+  "start_url": "/pro/",
+  "scope": "/pro/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "en",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
