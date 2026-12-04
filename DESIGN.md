@@ -134,8 +134,8 @@ trail, and the gauge fills. Long lists cap their stagger so the last row never w
 - A form that can be re-rendered keeps what was typed in `U` (see `hoDraft`), so a photo or a refresh never wipes it.
 - A note that must survive validation is not a `.field-err`: `validate()` clears those. Use `.notice` (see `#bk-clash`).
 - `.page-head [data-act="newBooking"]` is hidden by an inherited rule; the new-booking action is `addBooking`.
-- Known debt: the CSS before the "Loca" section still carries rules from the old public booking page (`.stage`, `.thumb`,
-  `.when`, `.info`, `.chip`, `.seg`, and a bare `.done{grid-column:1/-1}` that stretched the booking stepper on phones).
-  New class names must be checked against it until it is removed.
+- The CSS before the "Loca" section holds only rules still in use; the unused ones from the old public booking page
+  were removed. Some of what is left shares names with Loca classes (`.stage`, `.info`, `.chip`, `.seg`, `.done`, `.req`),
+  so check a new class name against it.
 - Pass two rewrote type and case across the whole stylesheet (no italic, no uppercase labels, weights 400 and 500), so a
   new rule should not bring them back; the `.plate` badge is the one place with tracking and capitals.
