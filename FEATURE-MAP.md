@@ -62,7 +62,7 @@ next. C waits for an outside provider or a later stage.
 | 11 | Expenses | B | form and list on the car page and in Finance | fuel, maintenance, insurance, tax, wash, parking, fine | `expenses` | S |
 | 12 | Notifications | C | none on screen beyond the existing counts | booking confirmed, return tomorrow, document expiring, unread message, by email (later SMS or push) | needs an email sender (also unblocks sign-up), then the inherited `notify` edge function rewritten for these tables, with a cron | M |
 | 13 | Online deposits and payments | C | pay or hold the deposit in the renter booking; payments screen for the owner | hold at booking, release at return, capture for damage | `payments` exists; a provider account and a webhook edge function (`pay` rewritten); payment-agnostic until chosen | L |
-| 14 | Calendar feed | C | a "Subscribe" link on the Schedule page | the owner's phone calendar shows hand-overs and returns | inherited `ics` edge function rewritten | S |
+| 14 | Calendar feed | C | done so far: "Add to my calendar" on the Schedule page downloads a calendar file (2026-12-05); left: a "Subscribe" link that stays up to date | the owner's phone calendar shows hand-overs and returns | inherited `ics` edge function rewritten | S |
 | 15 | Team and roles | C | staff accounts with limited rights | invite by email, approve | `profiles.role` gains `staff`, policies widened | M |
 
 ## Design debt
