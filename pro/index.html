@@ -2512,7 +2512,24 @@ R.deliveries = () => {
     `<div class="stack">${overdue.length ? day('Overdue', '', overdue) : ''}${days.map(([d, l]) => day(d === TODAY ? 'Today' : d === addDays(TODAY, 1) ? 'Tomorrow' : dLabel(d, {weekday:'long'}), dLabel(d, {day:'numeric', month:'long'}), l)).join('')}</div>`;
 };
 R.listings = () => head('Listings', 'What renters see: the cars on offer, their prices and availability') + empty('globe', 'No listing yet', 'A listing is created from a car: a title, the daily price, the deposit and the minimum rental length. Only active listings reach the marketplace.');
-R.calendar = () => head('Schedule', 'Who has which car, and when') + schedule() + `<div class="sch-key"><span class="k booked">Booked</span><span class="k out">With a client</span><span class="k returned">Returned</span><span class="k now">Now</span></div>`;
+// calendar file: every hand-over and return from today on, with a reminder 30 minutes before, for the owner's own calendar.
+// UIDs are stable per rental, so importing again updates the events instead of doubling them in most calendar apps.
+function icsText(){
+  const from = parseD(TODAY).getTime(), at = t => new Date(t).toISOString().replace(/[-:]|\.\d+/g, ''), now = at(Date.now());
+  const tx = x => String(x ?? '').replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const ev = S.rentals.filter(r => ['booked', 'out'].includes(r.status)).flatMap(r => {
+    const v = veh(r.vehicle_id), car = `${v.brand} ${v.model}`.trim() + (v.plate ? ` (${v.plate})` : '');
+    return [[r.status === 'booked' && r.starts_at, 'Hand over', r.delivery_place, 'out'], [r.ends_at, 'Take back', r.pickup_place, 'in']]
+      .filter(([t]) => t && +new Date(t) >= from)
+      .map(([t, what, place, k]) => ['BEGIN:VEVENT', `UID:${r.id}-${k}@loca`, `DTSTAMP:${now}`, `DTSTART:${at(t)}`, `DTEND:${at(+new Date(t) + 18e5)}`,
+        `SUMMARY:${tx(`${what} the ${car}`)}`, place ? `LOCATION:${tx(place)}` : '', `DESCRIPTION:${tx(`${cli(r.client_id).name}\n${location.origin}/pro/#bookings/${r.id}`)}`,
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${tx(`${what} the ${car}`)}`, 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT'].filter(Boolean));
+  });
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${BRAND.name}//Owner app//EN`, 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${tx(BRAND.name)} hand-overs and returns`, ...ev.flat(), 'END:VCALENDAR'];
+  return {n:ev.length, text:lines.map(l => l.match(/.{1,73}/gu).join('\r\n ')).join('\r\n') + '\r\n'};   // folded under 75 characters
+}
+const saveFile = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+R.calendar = () => head('Schedule', 'Who has which car, and when', `<button class="btn" data-act="icsExport">${ic('cal')}Add to my calendar</button>`) + schedule() + `<div class="sch-key"><span class="k booked">Booked</span><span class="k out">With a client</span><span class="k returned">Returned</span><span class="k now">Now</span></div>`;
 R.contracts = () => head('Contracts', 'Issued here, signed in the app, extended when the client asks') + empty('contract', 'No contract yet', 'A contract is issued from a booking and signed by both sides in the app. An extension creates a new version, and every version is kept.');
 R.discounts = () => head('Discount codes', 'Codes and seasonal rates') + empty('percent', 'No discount yet', 'A discount is a code or a period with a percentage or a fixed amount off. It applies when a booking is made.');
 // the money for a month: what came in, what is pending, what was spent, and an export for the accountant
@@ -2980,7 +2997,9 @@ const A = {
   seasonDel: el => { S.seasons = S.seasons.filter(x => x.id !== el.dataset.id); saveSetting('seasons'); rr(); },
   exportCsv: () => { const m = U.fmonth || TODAY.slice(0, 7), q = x => `"${String(x ?? '').replace(/"/g, '""')}"`;
     const csv = [['Date', 'Type', 'Description', 'Car', 'Client or supplier', 'Amount (EUR)', 'Status'], ...moneyRows(m).map(x => [x.d, x.type, x.what, x.car, x.who, (x.c / 100).toFixed(2), x.st])].map(r => r.map(q).join(',')).join('\r\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'})); a.download = `loca-${m}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast(`loca-${m}.csv downloaded`); },
+    saveFile(`loca-${m}.csv`, '﻿' + csv, 'text/csv;charset=utf-8'); toast(`loca-${m}.csv downloaded`); },
+  icsExport: () => { const {n, text} = icsText(); if (!n) { toast('Nothing coming up to add'); return; }
+    saveFile('loca-schedule.ics', text, 'text/calendar;charset=utf-8'); toast(`${plural(n, 'hand-over or return', 'hand-overs and returns')} ready to add to your calendar`); },
   cancelBooking: el => armDelete(el, async () => { const r = S.rentals.find(x => x.id === el.dataset.id); if (!r) return;
     if (LIVE) { const {error} = await sb.from('rentals').update({status:'cancelled'}).eq('id', r.id); if (error) { toast('Could not cancel: ' + error.message); return; } }
     r.status = 'cancelled'; toast('Booking cancelled'); await rr(); settle('.trail li'); }, 'Confirm cancel'),
