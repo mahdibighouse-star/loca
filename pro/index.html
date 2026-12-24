@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="/config.js"></script>
+<script src="/assets/locale.js"></script>
 
 <style>
 /* Loca owner app. The shell: a light dashboard canvas floating on the dark ground,
@@ -2522,7 +2523,7 @@ function icsText(){
     return [[r.status === 'booked' && r.starts_at, 'Hand over', r.delivery_place, 'out'], [r.ends_at, 'Take back', r.pickup_place, 'in']]
       .filter(([t]) => t && +new Date(t) >= from)
       .map(([t, what, place, k]) => ['BEGIN:VEVENT', `UID:${r.id}-${k}@loca`, `DTSTAMP:${now}`, `DTSTART:${at(t)}`, `DTEND:${at(+new Date(t) + 18e5)}`,
-        `SUMMARY:${tx(`${what} the ${car}`)}`, place ? `LOCATION:${tx(place)}` : '', `DESCRIPTION:${tx(`${cli(r.client_id).name}\n${location.origin}/pro/#bookings/${r.id}`)}`,
+        `SUMMARY:${tx(`${what} the ${car}`)}`, place ? `LOCATION:${tx(place)}` : '', `DESCRIPTION:${tx(`${cli(r.client_id).name}\n${location.origin}${BASE}/pro/#bookings/${r.id}`)}`,
         'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${tx(`${what} the ${car}`)}`, 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT'].filter(Boolean));
   });
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${BRAND.name}//Owner app//EN`, 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${tx(BRAND.name)} hand-overs and returns`, ...ev.flat(), 'END:VCALENDAR'];

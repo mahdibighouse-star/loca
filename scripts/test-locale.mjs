@@ -7,7 +7,7 @@ const code = readFileSync(new URL('../assets/locale.js', import.meta.url), 'utf8
 const load = (pathname, saved = {}) => {
   const store = {...saved}, written = [];
   const ctx = {location:{pathname}, console:{warn(){}}, Intl, localStorage:{getItem:k => store[k] ?? null, setItem:(k, v) => { store[k] = String(v); }},
-    document:{documentElement:{}, write:s => written.push(s)}};
+    document:{documentElement:{}, write:s => written.push(s), querySelector:() => null}, addEventListener(){}};
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(code, ctx);
   return {run:s => vm.runInContext(s, ctx), ctx, store, written};
 };

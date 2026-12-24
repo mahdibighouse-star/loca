@@ -34,10 +34,11 @@ OpenStreetMap for maps, anime.js for motion, hosted on Vercel.
 ## Run it locally
 
 ```bash
-python3 -m http.server 8741
+python3 scripts/serve.py 8741
 ```
 
-Open http://localhost:8741/app/ and http://localhost:8741/pro/. With an empty `config.js` both apps run in preview mode
+Open http://localhost:8741/app/ and http://localhost:8741/pro/. The Moroccan version, in French and Arabic, is at
+/ma/app/ and /ma/pro/. With an empty `config.js` both apps run in preview mode
 on sample data, with no sign-in.
 
 ## Database

@@ -36,3 +36,9 @@ function setLang(l){
   localStorage.setItem('loca-lang', l); applyLang(); window.onLang?.();
 }
 if (MARKET === 'ma') { applyLang(); document.write('<script src="/assets/i18n/fr.js"></script><script src="/assets/i18n/ar.js"></script>'); }
+// under /ma/ the install manifest is the Moroccan one, and links to the other app keep the /ma prefix
+if (MARKET === 'ma') {
+  const m = document.querySelector('link[rel=manifest]'); if (m) m.href = m.getAttribute('href').replace('manifest.json', 'manifest.ma.json');
+  const keep = e => { const a = e.target.closest?.('a[href^="/pro/"], a[href^="/app/"]'); if (a) a.setAttribute('href', BASE + a.getAttribute('href')); };
+  addEventListener('pointerdown', keep, true); addEventListener('focusin', keep, true);
+}

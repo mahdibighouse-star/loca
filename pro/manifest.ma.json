@@ -1,0 +1,31 @@
+{
+  "name": "Loca Loueur",
+  "short_name": "Loca",
+  "description": "Flotte, contrats, réservations, clients et paiements pour le loueur de voitures.",
+  "id": "/ma/pro/",
+  "start_url": "/ma/pro/",
+  "scope": "/ma/pro/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "fr",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
