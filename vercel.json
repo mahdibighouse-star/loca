@@ -8,6 +8,11 @@
       "source": "/",
       "destination": "/app/",
       "permanent": false
+    },
+    {
+      "source": "/ma/",
+      "destination": "/ma/app/",
+      "permanent": false
     }
   ],
   "crons": [
@@ -51,6 +56,16 @@
           "value": "no-cache"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/ma/pro/:path*",
+      "destination": "/pro/:path*"
+    },
+    {
+      "source": "/ma/app/:path*",
+      "destination": "/app/:path*"
     }
   ]
 }

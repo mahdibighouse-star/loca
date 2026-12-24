@@ -1,0 +1,31 @@
+{
+  "name": "Loca",
+  "short_name": "Loca",
+  "description": "Louez une voiture, signez le contrat et suivez votre location depuis votre téléphone.",
+  "id": "/ma/app/",
+  "start_url": "/ma/app/",
+  "scope": "/ma/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "fr",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
