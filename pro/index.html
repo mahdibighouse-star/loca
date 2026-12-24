@@ -1390,6 +1390,8 @@ p.fm{padding:2px 0;font-size:13.5px}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 @media (hover:hover){.drop:hover{border-color:var(--signal);color:var(--fg)}}
 @media (max-width:560px){.doc-list{grid-template-columns:minmax(0,1fr);padding:14px}.doc-form{margin:14px 14px 0}}
+.appsw button{background:none;border:0;font:inherit;cursor:pointer}.appsw button:hover{color:var(--fg)}
+.lang-sw{margin-top:6px}
 /* ===== right-to-left: only when the Moroccan version is in Arabic (html dir=rtl) ===== */
 html[lang=ar] *{letter-spacing:0!important}
 html[dir=rtl] .sch,html[dir=rtl] .chart,html[dir=rtl] .cond-fig,html[dir=rtl] .leaflet-container{direction:ltr}
@@ -1428,11 +1430,11 @@ html[dir=rtl] svg[data-i=chev],html[dir=rtl] svg[data-i=left],html[dir=rtl] svg[
 /* ===== Core helpers ===== */
 const $ = s => document.querySelector(s);
 const KEY = 'loca-owner-v1';
-const TVA = 0.17;
+const TVA = MARKET === 'ma' ? 0.20 : 0.17;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => (n || 0).toLocaleString('en-GB', {style:'currency', currency:'EUR'});
-const money0 = n => (n || 0).toLocaleString('en-GB', {style:'currency', currency:'EUR', maximumFractionDigits:0});
-const kEur = v => v >= 1000 ? (v/1000).toLocaleString('en-GB',{maximumFractionDigits:1}) + ' k€' : Math.round(v) + ' €';
+const money = n => MARKET === 'ma' ? madFmt(n * 100, 2) : (n || 0).toLocaleString('en-GB', {style:'currency', currency:'EUR'});
+const money0 = n => MARKET === 'ma' ? madFmt(n * 100) : (n || 0).toLocaleString('en-GB', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+const kEur = v => MARKET === 'ma' ? kMad(v) : v >= 1000 ? (v/1000).toLocaleString('en-GB',{maximumFractionDigits:1}) + ' k€' : Math.round(v) + ' €';
 const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseD = s => { const [y,m,d] = s.split('-'); return new Date(+y, m-1, +d); };
@@ -1440,7 +1442,7 @@ const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate()+n); retur
 const TODAY = iso(new Date());
 const toMin = t => { const [h,m] = t.split(':'); return (+h)*60 + (+m); };
 const toHHMM = m => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
-const dLabel = (s, o) => parseD(s).toLocaleDateString('en-GB', o || {weekday:'short', day:'numeric', month:'short'});
+const dLabel = (s, o) => parseD(s).toLocaleDateString(LOC_D, o || {weekday:'short', day:'numeric', month:'short'});
 const dLong = s => dLabel(s, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
 const dShort = s => dLabel(s, {day:'2-digit', month:'2-digit', year:'numeric'});
 const uid = p => p + Math.random().toString(36).slice(2, 9);
@@ -1515,7 +1517,7 @@ const BRAND = {name:'Loca'};
 const ENV = window.ENV || {};
 const SB_URL = ENV.SB_URL || '', SB_KEY = ENV.SB_KEY || '', GOOGLE = !!ENV.GOOGLE;   // GOOGLE: show Google sign-in once the provider is set up
 // no database project yet (config.js is empty): the shell runs in preview mode on an in-memory fleet, without sign-in
-const LIVE = !!(SB_URL && SB_KEY && window.supabase);
+const LIVE = MARKET === 'lu' && !!(SB_URL && SB_KEY && window.supabase);
 const NEEDPASS = /type=(invite|recovery)/.test(location.hash);           // arrived from an invite or reset link
 // every request gives up after 8 s (60 s for photo uploads), so a paused or unreachable database fails fast instead of hanging the screen
 const sbFetch = (url, init = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), /\/storage\/v1\//.test(url.url || url) ? 60000 : 8000); return fetch(url, {...init, signal:init.signal || c.signal}).finally(() => clearTimeout(t)); };
@@ -1636,11 +1638,11 @@ const cli = id => S.clients.find(c => c.id === id) || {name:'Client'};
 const listingOf = id => S.listings.find(l => l.vehicle_id === id);
 const openChecks = () => S.checks.filter(c => !c.done_at && c.due_on).sort((a, b) => a.due_on.localeCompare(b.due_on));
 const isUnread = m => !m.read_at && (LIVE ? m.sender_profile_id !== SESSION.user.id : !!m.from_client);
-const eur = c => ((c || 0) / 100).toLocaleString('en-GB', {style:'currency', currency:'EUR', maximumFractionDigits:0});
-const kEurEn = v => '€' + Math.round(v).toLocaleString('en-GB');
-const km = n => (+n || 0).toLocaleString('en-GB') + ' km';
+const eur = c => MARKET === 'ma' ? madFmt(c) : ((c || 0) / 100).toLocaleString('en-GB', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+const kEurEn = v => MARKET === 'ma' ? madFmt(Math.round(v) * 100) : '€' + Math.round(v).toLocaleString(LOC_N);
+const km = n => (+n || 0).toLocaleString(LOC_N) + ' km';
 const dayOf = t => t ? iso(new Date(t)) : '';                                  // local calendar day of a timestamp
-const hm = t => new Date(t).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+const hm = t => new Date(t).toLocaleTimeString(LOC_D, {hour:'2-digit', minute:'2-digit'});
 const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? `${Math.max(1, m)} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
 const dueIn = d => { const n = Math.round((parseD(d) - parseD(TODAY)) / 864e5); return n < 0 ? [`${-n} day${n < -1 ? 's' : ''} late`, 'bad'] : n === 0 ? ['Today', 'warn'] : n === 1 ? ['Tomorrow', 'info'] : [`In ${n} days`, 'muted']; };
 // a car shows its own photos; until some are added, the cut-out of its category stands in
@@ -1868,12 +1870,13 @@ async function refreshBehind(){
 }
 // a KPI value counts up from zero in its own format (thousands commas, decimal point, unit)
 function countUp(el, delay = 0){
-  const txt = el.textContent, m = txt.match(/\d[\d,]*(?:\.\d{1,2})?/); if (!m) return;
-  const raw = m[0].trimEnd(), tail = m[0].slice(raw.length), dm = raw.match(/(\.)(\d{1,2})$/), decSep = dm ? dm[1] : '', decs = dm ? dm[2].length : 0;
-  const intRaw = dm ? raw.slice(0, -dm[0].length) : raw, grouped = /,/.test(intRaw), target = parseInt(intRaw.replace(/\D/g, ''), 10) + (dm ? parseInt(dm[2], 10) / 10 ** decs : 0);
+  const GS = MARKET === 'ma' ? '\u202f' : ',', DS = MARKET === 'ma' ? ',' : '.';
+  const txt = el.textContent, m = txt.match(new RegExp(`\\d[\\d${GS}]*(?:\\${DS}\\d{1,2})?`)); if (!m) return;
+  const raw = m[0].trimEnd(), tail = m[0].slice(raw.length), dm = raw.match(new RegExp(`(\\${DS})(\\d{1,2})$`)), decSep = dm ? dm[1] : '', decs = dm ? dm[2].length : 0;
+  const intRaw = dm ? raw.slice(0, -dm[0].length) : raw, grouped = intRaw.includes(GS), target = parseInt(intRaw.replace(/\D/g, ''), 10) + (dm ? parseInt(dm[2], 10) / 10 ** decs : 0);
   if (!target) return;
   const fmt = v => { const ip = Math.floor(v), dp = decs ? decSep + String(Math.round((v - ip) * 10 ** decs)).padStart(decs, '0') : '';
-    return (grouped ? ip.toLocaleString('en-GB') : String(ip)) + dp; };
+    return (grouped ? ip.toLocaleString(LOC_N) : String(ip)) + dp; };
   const o = { v: 0 }; el.textContent = txt.replace(m[0], fmt(0) + tail);
   anime.animate(o, { v: target, duration: 900, delay, ease: 'outExpo', onUpdate: () => { el.textContent = txt.replace(m[0], fmt(o.v) + tail); }, onComplete: () => { el.textContent = txt; } });
 }
@@ -2120,7 +2123,7 @@ function schedule({compact = false} = {}){
 }
 function revenue(){
   const months = Array.from({length:6}, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return iso(d).slice(0, 7); });
-  const rec = S.payments.filter(p => p.status === 'received' && p.received_at), data = months.map(m => ({l:parseD(m + '-01').toLocaleDateString('en-GB', {month:'short'}), v:rec.filter(p => iso(new Date(p.received_at)).slice(0, 7) === m).reduce((a, p) => a + p.amount_cents, 0) / 100}));
+  const rec = S.payments.filter(p => p.status === 'received' && p.received_at), data = months.map(m => ({l:parseD(m + '-01').toLocaleDateString(LOC_D, {month:'short'}), v:rec.filter(p => iso(new Date(p.received_at)).slice(0, 7) === m).reduce((a, p) => a + p.amount_cents, 0) / 100}));
   const pending = S.payments.filter(p => p.status === 'pending' && (S.rentals.find(r => r.id === p.rental_id) || {}).status !== 'cancelled').reduce((a, p) => a + p.amount_cents, 0), dueInv = S.invoices.filter(i => ['sent', 'overdue'].includes(i.status)).reduce((a, i) => a + i.total_cents, 0);
   const cur = data[5].v, prev = data[4].v, ch = prev ? Math.round((cur - prev) / prev * 100) : null;
   return `<div class="card rev"><div class="card-head"><h2>Revenue</h2><a class="btn sm ghost" href="#finance">Finance</a></div><div class="card-pad">
@@ -2190,7 +2193,7 @@ function unitPage(v){
   const checks = S.checks.filter(c => c.vehicle_id === v.id && !c.done_at).sort((a, b) => (a.due_on || '').localeCompare(b.due_on || '')), ck = checks[0], [ckT, ckTone] = ck ? dueIn(ck.due_on) : ['', ''];
   const spec = (icon, label, value) => value || value === 0 ? `<div class="spec"><span class="spec-ic">${ic(icon)}</span><div><small>${label}</small><b>${esc(value)}</b></div></div>` : '';
   const months = Array.from({length:6}, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return iso(d).slice(0, 7); });
-  const used = S.rentals.filter(x => x.vehicle_id === v.id && ['out', 'returned'].includes(x.status)), act = months.map(m => ({l:parseD(m + '-01').toLocaleDateString('en-GB', {month:'short'}), v:used.filter(x => dayOf(x.starts_at).slice(0, 7) === m).reduce((a, x) => a + Math.max(1, Math.round((new Date(x.ends_at) - new Date(x.starts_at)) / 864e5)), 0)}));
+  const used = S.rentals.filter(x => x.vehicle_id === v.id && ['out', 'returned'].includes(x.status)), act = months.map(m => ({l:parseD(m + '-01').toLocaleDateString(LOC_D, {month:'short'}), v:used.filter(x => dayOf(x.starts_at).slice(0, 7) === m).reduce((a, x) => a + Math.max(1, Math.round((new Date(x.ends_at) - new Date(x.starts_at)) / 864e5)), 0)}));
   const fuel = Math.max(0, Math.min(100, +v.fuel_level || 0)), marks = marksOf(v), draft = U.cond && U.cond.vid === v.id ? U.cond.marks : [];
   const hl = (label, value, extra = '', cls = '') => `<div class="hl ${cls}"><small>${label}</small><b class="num">${value}</b>${extra}</div>`;
   return `<div class="page-head"><div class="txt"><h1>${esc(v.brand || 'Car')} <span class="model">${esc(v.model || '')}</span></h1><p>${catLine(v)} <span class="plate">${esc(v.plate)}</span> ${pill(VSTATUS, v.status)}</p></div>
@@ -2200,7 +2203,7 @@ function unitPage(v){
         ${view === 'cond' ? condBlock(v, draft, 'unit') : `${stage(v, main, 'lg', swapOnce(), v.plate)}
         <div class="pics">${imgs.map((src, i) => `<button type="button" class="pic${own ? ' photo' : ''}${i === main ? ' on' : ''}" data-act="photo" data-k="${i}" aria-pressed="${i === main}" aria-label="View ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}<label class="pic add">${ic('camera')}<span>Add photos</span><input type="file" accept="image/*" multiple data-ch="vehPhotos" data-id="${id}" aria-label="Add photos of this car"></label></div>
         ${own ? '' : `<p class="hint">A category picture stands in until this car has its own photos.</p>`}`}
-        <div class="hls">${hl('Fuel', `${fuel}<small>%</small>`, `<span class="g-track"><span class="g-fill${fuel <= 25 ? ' low' : ''}" style="width:${fuel}%"></span></span>`, fuel <= 25 ? 'warn' : '')}${hl('Mileage', `${(+v.odometer_km || 0).toLocaleString('en-GB')}<small>km</small>`, '<em>on the odometer</em>')}${hl('Day rate', l ? eur(l.price_day_cents) : 'Not set', `<em>${l ? l.active ? 'Listed' : 'Listing paused' : 'Not listed'}</em>`)}${hl(ck ? esc(CHECK[ck.kind] || ck.kind) : 'Next check', ck ? ckT : 'None', `<em>${ck ? dLabel(ck.due_on, {day:'numeric', month:'short'}) : 'Nothing planned'}</em>`, ck ? ckTone : '')}</div>
+        <div class="hls">${hl('Fuel', `${fuel}<small>%</small>`, `<span class="g-track"><span class="g-fill${fuel <= 25 ? ' low' : ''}" style="width:${fuel}%"></span></span>`, fuel <= 25 ? 'warn' : '')}${hl('Mileage', `${(+v.odometer_km || 0).toLocaleString(LOC_N)}<small>km</small>`, '<em>on the odometer</em>')}${hl('Day rate', l ? eur(l.price_day_cents) : 'Not set', `<em>${l ? l.active ? 'Listed' : 'Listing paused' : 'Not listed'}</em>`)}${hl(ck ? esc(CHECK[ck.kind] || ck.kind) : 'Next check', ck ? ckT : 'None', `<em>${ck ? dLabel(ck.due_on, {day:'numeric', month:'short'}) : 'Nothing planned'}</em>`, ck ? ckTone : '')}</div>
         ${v.notes ? `<div class="about"><h3>About</h3><p>${esc(v.notes)}</p></div>` : ''}
         <div class="about"><h3>Specifications</h3><div class="specs">${spec('settings', 'Gearbox', v.gearbox)}${spec('user', 'Seats', v.seats)}${spec('fuel', 'Fuel', v.fuel_type)}${spec('cal', 'Year', v.year)}${spec('drop', 'Colour', v.color)}${spec('gauge', 'Mileage', km(v.odometer_km))}${spec('key', 'VIN', v.vin)}</div></div>
       </div>${docsCard(v)}</div>
@@ -2550,7 +2553,7 @@ function moneyRows(m){
 }
 R.finance = () => {
   const m = U.fmonth || TODAY.slice(0, 7), rows = moneyRows(m), got = rows.filter(x => x.c > 0 && x.st === 'Received').reduce((a, x) => a + x.c, 0), pend = rows.filter(x => x.st === 'Pending').reduce((a, x) => a + x.c, 0), spent = -rows.filter(x => x.c < 0).reduce((a, x) => a + x.c, 0);
-  const label = mm => parseD(mm + '-01').toLocaleDateString('en-GB', {month:'long', year:'numeric'}), d0 = new Date(), today = iso(d0);
+  const label = mm => parseD(mm + '-01').toLocaleDateString(LOC_D, {month:'long', year:'numeric'}), d0 = new Date(), today = iso(d0);
   return head('Finance', `${label(m)}: what came in, what is pending, what was spent`, `<select class="input" style="width:auto" data-ch="fmonth" aria-label="Month">${monthsBack(12).map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${label(x)}</option>`).join('')}</select><button class="btn" data-act="exportCsv">${ic('download')}Export for the accountant</button>`) +
     `<div class="kpis fin">${[['Received', got, 'accent'], ['Pending', pend, ''], ['Spent', spent, ''], ['Net', got - spent, '']].map(([t, c, cls]) => `<div class="kpi ${cls}"><span class="d">${t}</span><div class="k-bot"><span class="v num">${eur(c)}</span></div></div>`).join('')}</div>
     <div class="cols"><div class="card"><div class="card-head"><h2>Money in and out</h2><span class="cnt">${rows.length}</span></div>${rows.length ? `<div class="table-wrap"><table class="mtbl"><thead><tr><th>Date</th><th>What</th><th>Car</th><th class="r">Amount</th></tr></thead><tbody>${rows.map(x => `<tr><td class="num">${dLabel(x.d, {day:'numeric', month:'short'})}</td><td><b>${esc(x.type)}</b><small>${esc(x.what)}${x.who ? ` · ${esc(x.who)}` : ''}</small></td><td><small>${esc(x.car)}</small></td><td class="r num ${x.c < 0 ? 'neg' : ''}">${x.c < 0 ? '−' : ''}${eurX(Math.abs(x.c))}${x.st === 'Pending' ? '<small>pending</small>' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="lane-empty">Nothing came in or went out this month.</p>'}</div>
@@ -2587,7 +2590,7 @@ R.pricing = () => {
   const booked = days.filter(d => bookedOn(vid, d)).length;
   const cells = [...Array(lead).fill('<span class="pc blank"></span>'), ...days.map(d => { const p = priceOn(vid, d), b = bookedOn(vid, d), on = sel.includes(d), past = d < TODAY;
     return `<button type="button" class="pc${b ? ' booked' : ''}${p.why ? ' ' + p.why : ''}${on ? ' on' : ''}${d === TODAY ? ' today' : ''}" data-act="pcell" data-k="${d}" aria-pressed="${on}"${past ? ' disabled' : ''} aria-label="${dLabel(d)}, ${eurX(p.c)}${b ? ', booked' : ''}"><span class="pd">${+d.slice(8)}</span><span class="pp num">${p.c ? eur(p.c) : '—'}</span></button>`; })];
-  const mlabel = parseD(mon + '-01').toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+  const mlabel = parseD(mon + '-01').toLocaleDateString(LOC_D, {month:'long', year:'numeric'});
   return head('Pricing', 'Each day of a car at its own price, seasons on top, and how booked it is') +
     `<div class="fchips p-cars">${S.vehicles.map(v => `<button type="button" class="fchip${v.id === vid ? ' on' : ''}" data-act="pcar" data-k="${esc(v.id)}">${carName(v)} <span class="cnt">${esc(v.plate)}</span></button>`).join('')}</div>
     <div class="cols"><div class="card"><div class="card-head"><h2>${mlabel}</h2><span class="muted">${booked} of ${dim} days booked, ${Math.round(booked / dim * 100)}%</span><div class="sch-nav"><button type="button" class="icon-btn" data-act="pmon" data-k="-1" aria-label="Previous month">${ic('left')}</button><button type="button" class="icon-btn" data-act="pmon" data-k="1" aria-label="Next month">${ic('right')}</button></div></div>
@@ -3196,6 +3199,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal-
 try { const th = localStorage.getItem(KEY + '-theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 
 /* ===== Boot ===== */
+// the Moroccan version: French or Arabic, under the Owner/Client switch; changing it reloads the page in the other language
+if (MARKET === 'ma') document.querySelector('.side .appsw')?.insertAdjacentHTML('afterend', `<div class="appsw lang-sw" role="group" aria-label="Langue, اللغة">${[['fr', 'Français'], ['ar', 'العربية']].map(([l, n]) => `<button type="button" data-act="lang" data-l="${l}" lang="${l}"${l === LANG ? ' class="on" aria-pressed="true"' : ''}>${n}</button>`).join('')}</div>`);
+A.lang = t => { if (t.dataset.l !== LANG) setLang(t.dataset.l); };
+window.onLang = () => location.reload();
 if (sb) sb.auth.onAuthStateChange((ev, session) => { SESSION = session; if (ev === 'SIGNED_OUT') { PRO = PROP = null; MEMBER = null; } });
 reachable().then(async up => {
   if (!up) { showDown(); return; }

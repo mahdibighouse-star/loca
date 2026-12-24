@@ -4,14 +4,20 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const code = readFileSync(new URL('../assets/locale.js', import.meta.url), 'utf8');
-const load = (pathname, saved = {}) => {
-  const store = {...saved}, written = [];
-  const ctx = {location:{pathname}, console:{warn(){}}, Intl, localStorage:{getItem:k => store[k] ?? null, setItem:(k, v) => { store[k] = String(v); }},
-    document:{documentElement:{}, write:s => written.push(s), querySelector:() => null}, addEventListener(){}};
+const load = (pathname, saved = {}, search = '') => {
+  const store = {...saved}, written = [], urls = [];
+  const ctx = {location:{pathname, search, hash:'#fleet'}, console:{warn(){}}, Intl, URLSearchParams, localStorage:{getItem:k => store[k] ?? null, setItem:(k, v) => { store[k] = String(v); }},
+    document:{documentElement:{}, write:s => written.push(s), querySelector:() => null}, addEventListener(){}, history:{state:null, replaceState(st, t, u) { urls.push(u); }}};
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(code, ctx);
-  return {run:s => vm.runInContext(s, ctx), ctx, store, written};
+  return {run:s => vm.runInContext(s, ctx), ctx, store, written, urls};
 };
 const AR = {one:'سيارة واحدة', two:'سيارتان', few:'{n} سيارات', many:'{n} سيارة', other:'{n} سيارة', zero:'لا سيارات'};
+
+// a ?lang= link is read once, then dropped from the address, so a later switch + reload is not undone by it
+assert.deepEqual(load('/ma/app/', {}, '?lang=fr').urls, ['/ma/app/#fleet']);
+assert.deepEqual(load('/ma/app/', {}, '?x=1&lang=ar').urls, ['/ma/app/?x=1#fleet']);
+assert.deepEqual(load('/ma/app/').urls, []);
+assert.deepEqual(load('/pro/', {}, '?lang=ar').urls, []);
 
 // Luxembourg: English as written, values filled, nothing loaded
 const lu = load('/pro/');
@@ -34,6 +40,8 @@ assert.equal(fr.run("tn(2, 'car')"), '2 voitures');
 assert.equal(fr.run("tn(2, 'week')"), '2 semaine');                          // a plain entry is used as is
 assert.equal(fr.run('madFmt(125000)'), '1\u202f250\u00a0DH');
 assert.equal(fr.run('madFmt(125050, 2)'), '1\u202f250,50\u00a0DH');
+assert.equal(fr.run('kMad(12500)'), '12,5\u00a0k DH');                     // chart axes: thousands of dirhams
+assert.equal(fr.run('kMad(800)'), '800\u00a0DH');
 assert.equal(fr.run("t('Not translated yet')"), 'Not translated yet');
 assert.equal(fr.run("MISSING.has('Not translated yet')"), true);
 
@@ -48,6 +56,7 @@ assert.equal(ar.run("tn(2, 'car')"), 'سيارتان');
 assert.equal(ar.run("tn(5, 'car')"), '5 سيارات');
 assert.equal(ar.run("tn(11, 'car')"), '11 سيارة');
 assert.equal(ar.run('madFmt(125000)'), '1\u202f250\u00a0درهم');
+assert.equal(ar.run('kMad(12500)'), '12,5\u00a0ألف درهم');
 
 // switching language saves it, flips the page and tells the app
 let told = 0; fr.ctx.onLang = () => told++;
@@ -56,5 +65,13 @@ assert.equal(fr.store['loca-lang'], 'ar');
 assert.equal(fr.ctx.document.documentElement.dir, 'rtl');
 assert.equal(fr.run('LANG + LOC_D'), 'arar-MA');
 assert.equal(told, 1);
+
+// a ?lang= link opens the Moroccan version in that language and remembers it; Luxembourg ignores it
+const link = load('/ma/pro/', {}, '?lang=ar');
+assert.equal(link.run('LANG'), 'ar');
+assert.equal(link.store['loca-lang'], 'ar');
+assert.equal(load('/ma/pro/', {'loca-lang':'ar'}, '?lang=fr').run('LANG'), 'fr');
+assert.equal(load('/ma/pro/', {}, '?lang=de').run('LANG'), 'fr');
+assert.equal(load('/pro/', {}, '?lang=ar').run('LANG'), 'en');
 
 console.log('all locale checks passed');

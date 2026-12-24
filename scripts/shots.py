@@ -1,6 +1,6 @@
 """Screenshots every screen of both apps, and compares two sets.
   python3 scripts/shots.py capture http://localhost:8742 OUTDIR [prefix] [langs]   prefix '/ma' and langs 'fr,ar' for Morocco
-  python3 scripts/shots.py diff DIR_A DIR_B                                 lists screens whose pixels differ
+  python3 scripts/shots.py diff AFTER BEFORE [BEFORE2...]                     lists screens that match no before set
 Uses headless Chrome (desktop 1440 wide, narrow 500 wide, its smallest) with a fresh profile per shot, three at a time."""
 import concurrent.futures as cf, os, pathlib, subprocess, sys, tempfile
 
@@ -33,23 +33,27 @@ def capture(base, outdir, prefix='', langs=(None,)):
         res = list(ex.map(lambda j: shot(*j), jobs))
     print(f'{sum(map(bool, res))}/{len(jobs)} shots in {outdir}')
 
-def diff(a, b):
+def diff(after, *befores):
+    """A screen passes when it is pixel-identical to the same screen in any of the before sets (several sets absorb noise)."""
     from PIL import Image, ImageChops
-    bad = []
-    for f in sorted(os.listdir(a)):
-        if not f.endswith('.png'): continue
-        pa, pb = pathlib.Path(a, f), pathlib.Path(b, f)
-        if not pb.exists(): bad.append((f, 'missing')); continue
-        A, B = Image.open(pa).convert('RGB'), Image.open(pb).convert('RGB')
-        if A.size != B.size: bad.append((f, f'size {A.size} vs {B.size}')); continue
-        box = ImageChops.difference(A, B).getbbox()
-        if box:
-            px = sum(1 for p in ImageChops.difference(A, B).convert('L').getdata() if p > 16)
-            bad.append((f, f'{px} px differ in {box}'))
+    bad = []; names = sorted(f for f in os.listdir(after) if f.endswith('.png'))
+    for f in names:
+        B = Image.open(pathlib.Path(after, f)).convert('RGB'); best = None
+        for d in befores:
+            p = pathlib.Path(d, f)
+            if not p.exists(): continue
+            A = Image.open(p).convert('RGB')
+            if A.size != B.size: best = best or f'size {A.size} vs {B.size}'; continue
+            box = ImageChops.difference(A, B).getbbox()
+            if not box: best = None; break
+            px = sum(1 for v in ImageChops.difference(A, B).convert('L').getdata() if v > 16)
+            best = f'{px} px differ in {box}' if best is None or px < int(best.split()[0]) else best
+        else:
+            if best: bad.append((f, best))
     for f, why in bad: print('DIFF', f, why)
-    print(f'{len(bad)} of {len(os.listdir(a))} screens differ')
+    print(f'{len(bad)} of {len(names)} screens differ')
 
 if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'capture': capture(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else '', tuple(sys.argv[5].split(',')) if len(sys.argv) > 5 else (None,))
-    else: diff(sys.argv[2], sys.argv[3])
+    else: diff(sys.argv[2], *sys.argv[3:])

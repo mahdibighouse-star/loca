@@ -4,6 +4,12 @@
 const MARKET = location.pathname.startsWith('/ma/') ? 'ma' : 'lu';
 const BASE = MARKET === 'ma' ? '/ma' : '';                                       // prefix for links between the apps
 const LOC_N = MARKET === 'ma' ? 'fr-FR' : 'en-GB';                             // numbers: 1 250, grouped with a narrow space
+const ASKED = new URLSearchParams(location.search).get('lang');                // a ?lang=ar link opens it in Arabic and remembers it
+if (MARKET === 'ma' && ASKED !== null) {
+  if (ASKED === 'fr' || ASKED === 'ar') localStorage.setItem('loca-lang', ASKED);
+  const q = new URLSearchParams(location.search); q.delete('lang');                       // read once: a later switch + reload must not be undone by it
+  history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash);
+}
 let LANG = MARKET === 'ma' ? (localStorage.getItem('loca-lang') === 'ar' ? 'ar' : 'fr') : 'en';
 let LOC_D = {en:'en-GB', fr:'fr-MA', ar:'ar-MA'}[LANG];                         // dates: Moroccan month names in Arabic
 window.I18N = window.I18N || {};
@@ -29,6 +35,9 @@ function tn(n, one, many = one + 's'){
 // amounts in Morocco: 1 250 DH, 1 250 درهم
 const madFmt = (cents, digits = 0) => ((cents || 0) / 100).toLocaleString(LOC_N, {minimumFractionDigits:digits, maximumFractionDigits:digits})
   + '\u00a0' + (LANG === 'ar' ? 'درهم' : 'DH');
+
+// chart axes and summaries: 12,5 k DH, 12,5 ألف درهم
+const kMad = v => v >= 1000 ? (v / 1000).toLocaleString(LOC_N, {maximumFractionDigits:1}) + '\u00a0' + (LANG === 'ar' ? 'ألف درهم' : 'k DH') : madFmt(v * 100);
 
 function applyLang(){ const h = document.documentElement; h.lang = LANG; h.dir = LANG === 'ar' ? 'rtl' : 'ltr'; }
 function setLang(l){

@@ -446,6 +446,7 @@ input.sw:checked{background:var(--green)}input.sw:checked::after{transform:trans
 .appsw>*{height:30px;padding:0 14px;border-radius:999px;display:flex;align-items:center;font-size:12.5px;font-weight:600;color:var(--ink2)}
 .appsw .on{background:var(--ink);color:#fff}
 .prev-note{font-size:11.5px;font-weight:600;color:var(--ink2);text-shadow:0 0 6px rgba(242,242,244,.95)}
+.appsw button{background:none;border:0;font:inherit;cursor:pointer}.lang-row{cursor:default}.lang-row .appsw{background:rgba(11,16,32,.06)}
 /* ===== right-to-left: only when the Moroccan version is in Arabic (html dir=rtl) ===== */
 html[lang=ar] *{letter-spacing:0!important}
 html[dir=rtl] .leaflet-container{direction:ltr}
@@ -465,11 +466,12 @@ html[dir=rtl] svg[data-i=arrowR],html[dir=rtl] svg[data-i=back],html[dir=rtl] sv
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ENV = window.ENV || {}, SB_URL = ENV.SB_URL || '', SB_KEY = ENV.SB_KEY || '', GOOGLE = !!ENV.GOOGLE;
-const LIVE = !!(SB_URL && SB_KEY && window.supabase);      // config.js empty: preview mode, no sign-in, sample cars, nothing saved
+const LIVE = MARKET === 'lu' && !!(SB_URL && SB_KEY && window.supabase);      // config.js empty: preview mode, no sign-in, sample cars, nothing saved
 const sbFetch = (url, init = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); return fetch(url, {...init, signal:init.signal || c.signal}).finally(() => clearTimeout(t)); };
 const sb = LIVE ? window.supabase.createClient(SB_URL, SB_KEY, {global:{fetch:sbFetch}}) : null;
 
 const I = {
+  globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
   pin:'<path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/>',
   arrowR:'<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -514,11 +516,11 @@ const I = {
 const ic = (k, cls = '') => `<svg class="ic ${cls}" data-i="${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 const G_LOGO = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.9-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.7z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>`;
 
-const money = c => ((c || 0) / 100).toLocaleString('en-GB', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+const money = c => MARKET === 'ma' ? madFmt(c) : ((c || 0) / 100).toLocaleString('en-GB', {style:'currency', currency:'EUR', maximumFractionDigits:0});
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const pad = n => String(n).padStart(2, '0');
 const toLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const fmtAt = d => `${d.toLocaleDateString('en-GB', {weekday:'short'})}, ${d.getDate()} ${d.toLocaleDateString('en-GB', {month:'short'})} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtAt = d => `${d.toLocaleDateString(LOC_D, {weekday:'short'})}, ${d.getDate()} ${d.toLocaleDateString(LOC_D, {month:'short'})} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const nextDay = (dow, h, m) => { const d = new Date(); d.setDate(d.getDate() + 1); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); return d; };
 const kmBetween = ([a, b], [c, d]) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
@@ -612,10 +614,12 @@ const offerCard = () => `<section class="offer" aria-label="Special offer"><img 
 let INSTALL = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; if (CUR === 'profile') route(true); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+// the Moroccan version: French or Arabic; changing it reloads the page in the other language
+const langRow = () => MARKET === 'ma' ? `<div class="rowlink lang-row"><span class="rl-l"><span class="shield doc">${ic('globe')}</span><span><b>Langue</b><small lang="ar">اللغة</small></span></span><span class="appsw" role="group" aria-label="Langue, اللغة">${[['fr', 'Français'], ['ar', 'العربية']].map(([l, n]) => `<button type="button" data-act="lang" data-l="${l}" lang="${l}"${l === LANG ? ' class="on" aria-pressed="true"' : ''}>${n}</button>`).join('')}</span></div>` : '';
 const installRow = () => standalone() ? '' : `<button type="button" class="rowlink" data-act="install"><span class="rl-l"><span class="shield gift">${ic('arrowR')}</span><span><b>Install the app</b><small>On your home screen, opens like an app</small></span></span>${ic('chevR')}</button>`;
 /* ===== pass five pieces ===== */
-const fmtDay = s => new Date(s.length > 10 ? s : s + 'T12:00').toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
-const shortDT = t => { const d = new Date(t); return `${d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'})}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtDay = s => new Date(s.length > 10 ? s : s + 'T12:00').toLocaleDateString(LOC_D, {weekday:'short', day:'numeric', month:'short'});
+const shortDT = t => { const d = new Date(t); return `${d.toLocaleDateString(LOC_D, {weekday:'short', day:'numeric', month:'short'})}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const tripName = t => t.l ? nameOf(t.l) : 'Car';
 const doneTrips = () => TRIPS.filter(t => t.status === 'returned').length + TRIPS.filter(t => t.status === 'out').length;
 const loyaltyNext = () => !LIVE && doneTrips() % 5 === 4;          // every fifth rental is 10% off
@@ -629,7 +633,7 @@ function availCal(l){
   const month = k => { const f = new Date(m0.getFullYear(), m0.getMonth() + k, 1), dim = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate(), lead = (f.getDay() + 6) % 7;
     const cells = [...Array(lead).fill('<span></span>'), ...Array.from({length:dim}, (_, i) => { const d = dayStr(new Date(f.getFullYear(), f.getMonth(), i + 1)), busy = l.busy.some(([a, b]) => d >= a && d <= b), past = d < today, sel = d >= x && d <= y;
       return `<button type="button" class="cd${busy ? ' busy' : ''}${sel ? ' sel' : ''}${d === x ? ' s0' : ''}${d === y ? ' s1' : ''}${d === today ? ' now' : ''}" data-act="calPick" data-k="${d}"${busy || past ? ' disabled' : ''} aria-label="${fmtDay(d)}${busy ? ', booked' : ''}">${i + 1}</button>`; })];
-    return `<div class="cm"><b>${f.toLocaleDateString('en-GB', {month:'long', year:'numeric'})}</b><div class="cw">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}</div><div class="cg">${cells.join('')}</div></div>`; };
+    return `<div class="cm"><b>${f.toLocaleDateString(LOC_D, {month:'long', year:'numeric'})}</b><div class="cw">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}</div><div class="cg">${cells.join('')}</div></div>`; };
   return `<div class="sec"><h2>Availability</h2><span class="muted-s">${isFree(l) ? `Free ${fmtDay(x)} to ${fmtDay(y)}` : 'Booked on your dates'}</span></div><div class="cal">${month(0)}${month(1)}<div class="cal-key"><span class="k sel">Your dates</span><span class="k busy">Booked</span></div></div>`;
 }
 const notes = () => { const n = [];
@@ -653,7 +657,7 @@ const V = {
       ${out ? `<div class="due"><span class="due-ic">${ic('clock')}</span><div><b id="countdown">${countdown(t)}</b><small>${esc(t.pickup_place)}, ${shortDT(t.ends_at)}</small></div>${dir ? `<a class="round dir" href="${dir}" target="_blank" rel="noopener" aria-label="Directions to ${esc(t.pickup_place)}">${ic('nav')}</a>` : ''}</div>` : ''}
       ${t.ext ? `<p class="note ok-note">Extension asked until ${shortDT(t.ext.to)}, ${money(t.ext.c)} more. The owner confirms it by message.</p>` : ''}
       ${out ? `<div class="acts"><button type="button" class="act" data-act="extend" data-id="${esc(t.id)}"><span>${ic('extend')}</span>Extend</button><button type="button" class="act" data-act="report" data-id="${esc(t.id)}"><span>${ic('alert')}</span>Report a problem</button>${dir ? `<a class="act" href="${dir}" target="_blank" rel="noopener"><span>${ic('nav')}</span>Directions</a>` : ''}</div>` : ''}
-      ${t.fuel_out != null ? `<div class="sec"><h2>At pickup</h2></div><div class="specs">${[['fuel', 'Fuel', `${t.fuel_out}%`], ['gauge', 'Mileage', `${t.km_out.toLocaleString('en-GB')} km`], ['doc', 'Reference', t.ref]].map(([i, k, val]) => `<div class="spec">${ic(i)}<small>${k}</small><b>${esc(val)}</b></div>`).join('')}</div>` : ''}
+      ${t.fuel_out != null ? `<div class="sec"><h2>At pickup</h2></div><div class="specs">${[['fuel', 'Fuel', `${t.fuel_out}%`], ['gauge', 'Mileage', `${t.km_out.toLocaleString(LOC_N)} km`], ['doc', 'Reference', t.ref]].map(([i, k, val]) => `<div class="spec">${ic(i)}<small>${k}</small><b>${esc(val)}</b></div>`).join('')}</div>` : ''}
       ${out || t.status === 'booked' ? `<div class="sec"><h2>Check-in photos</h2></div><a class="rowlink" href="#checkin/${esc(t.id)}"><span class="rl-l"><span class="shield">${ic('camera')}</span><span><b>${t.checkin ? `${t.checkin} photos sent` : 'Take four photos'}</b><small>${t.checkin ? 'Both sides have the same record of the car' : 'Protects you: the car as you received it'}</small></span></span>${ic('chevR')}</a>` : ''}
       ${(t.incidents || []).map(x => `<p class="note${x.emergency ? ' bad-note' : ''}">${x.emergency ? 'Emergency sent' : 'Problem reported'} ${shortDT(x.at)}: ${esc(x.text)}${x.photos ? `, ${plural(x.photos, 'photo')}` : ''}. The owner has been told.</p>`).join('')}
       ${t.ref ? `<div class="sec"><h2>Documents</h2></div><div class="docs">${Object.entries(DOCS).map(([k, ti]) => `<button type="button" class="rowlink" data-act="doc" data-id="${esc(t.id)}" data-k="${k}"><span class="rl-l"><span class="shield doc">${ic('doc')}</span><span><b>${ti}</b><small>${k === 'contract' ? esc(t.ref) : k === 'insurance' ? 'Full cover, valid for this rental' : 'To show at a roadside check'}</small></span></span>${ic('chevR')}</button>`).join('')}</div>` : ''}
@@ -731,7 +735,7 @@ const V = {
       <a class="rowlink" href="#saved"><span class="rl-l"><span class="shield heart">${ic('heart')}</span><span><b>Saved cars</b><small>${plural(FAVS.size, 'car')}</small></span></span>${ic('chevR')}</a>
       <a class="rowlink" href="#compare"><span class="rl-l"><span class="shield doc">${ic('compare')}</span><span><b>Compare</b><small>${CMP.length ? plural(CMP.length, 'car') : 'Pick cars from their pages'}</small></span></span>${ic('chevR')}</a>
       <button type="button" class="rowlink" data-act="bell"><span class="rl-l"><span class="shield doc">${ic('bell')}</span><span><b>Notifications</b><small>${unseen() ? `${unseen()} new` : 'All read'}</small></span></span>${ic('chevR')}</button>
-      ${installRow()}<a class="rowlink" href="/pro/">Run the fleet? Open the owner app${ic('chevR')}</a>`
+      ${langRow()}${installRow()}<a class="rowlink" href="/pro/">Run the fleet? Open the owner app${ic('chevR')}</a>`
     : SESSION ? `<header class="page"><h1>Profile</h1></header>
       <div class="pcard"><span class="me">${esc(((PROFILE && PROFILE.name) || SESSION.user.email || 'A')[0].toUpperCase())}</span><div><b>${esc((PROFILE && PROFILE.name) || 'Your account')}</b><small>${esc(SESSION.user.email || '')}</small></div></div>
       <button type="button" class="rowlink" data-act="logout">Sign out${ic('logout')}</button>`
@@ -837,7 +841,7 @@ function panel(html, enter = true){ const root = $('#sheet-root'); U.panel = tru
   const f = sh.querySelector('button:not(.round), input, textarea, a'); if (f && enter) f.focus({preventScroll:true}); }
 const panelHead = (title, sub = '') => `<div class="sh-head"><div><small>${sub}</small><h2>${title}</h2></div><button type="button" class="round" data-act="closeSheet" aria-label="Close">${ic('x')}</button></div>`;
 function docPanel(t, k){ const l = t.l || {};
-  const body = k === 'contract' ? `<p><b>Between</b> the fleet owner and the renter, for the ${esc(tripName(t))}${l.year ? ` (${l.year})` : ''}.</p><dl><dt>Pickup</dt><dd>${shortDT(t.starts_at)}, ${esc(t.pickup_place)}</dd><dt>Return</dt><dd>${shortDT(t.ends_at)}, ${esc(t.pickup_place)}</dd><dt>Fuel at pickup</dt><dd>${t.fuel_out ?? '—'}%</dd><dt>Mileage at pickup</dt><dd>${t.km_out ? t.km_out.toLocaleString('en-GB') + ' km' : '—'}</dd></dl><ul><li>Bring the car back with the fuel level it had at pickup.</li><li>Report any damage or accident at once in the app.</li><li>Fines during the rental are the renter's.</li></ul>`
+  const body = k === 'contract' ? `<p><b>Between</b> the fleet owner and the renter, for the ${esc(tripName(t))}${l.year ? ` (${l.year})` : ''}.</p><dl><dt>Pickup</dt><dd>${shortDT(t.starts_at)}, ${esc(t.pickup_place)}</dd><dt>Return</dt><dd>${shortDT(t.ends_at)}, ${esc(t.pickup_place)}</dd><dt>Fuel at pickup</dt><dd>${t.fuel_out ?? '—'}%</dd><dt>Mileage at pickup</dt><dd>${t.km_out ? t.km_out.toLocaleString(LOC_N) + ' km' : '—'}</dd></dl><ul><li>Bring the car back with the fuel level it had at pickup.</li><li>Report any damage or accident at once in the app.</li><li>Fines during the rental are the renter's.</li></ul>`
     : k === 'insurance' ? `<p>Third-party liability, theft and damage cover for the ${esc(tripName(t))} during this rental.</p><dl><dt>Valid from</dt><dd>${shortDT(t.starts_at)}</dd><dt>Valid to</dt><dd>${shortDT(t.ends_at)}</dd><dt>Excess</dt><dd>As chosen at booking</dd></dl><p>In an accident: make sure everyone is safe, call 112 if anyone is hurt, take photos, and report it in the app.</p>`
     : `<p>A copy of the registration certificate, to show at a roadside check together with this rental's contract.</p><dl><dt>Car</dt><dd>${esc(tripName(t))}</dd><dt>Category</dt><dd>${esc(CAT[l.category] || '')}</dd><dt>First registration</dt><dd>${l.year || '—'}</dd></dl><p class="muted-s">${LIVE ? '' : 'Sample document: the real one comes from the owner.'}</p>`;
   return panelHead(DOCS[k], t.ref ? esc(t.ref) : '') + `<div class="docv">${body}</div><button type="button" class="book wide" data-act="closeSheet">Done</button>`; }
@@ -964,6 +968,8 @@ function drawRate(enter){ const r = U.rate, t = TRIPS.find(x => x.id === r.id);
 // the countdown on a trip page moves on by itself
 setInterval(() => { const el = $('#countdown'), t = CUR === 'trip' && TRIPS.find(x => x.id === location.hash.split('/')[1]); if (el && t) el.textContent = countdown(t); }, 30000);
 
+A.lang = t => { if (t.dataset.l !== LANG) setLang(t.dataset.l); };
+window.onLang = () => location.reload();
 document.addEventListener('click', e => {
   const dt = e.target.closest('input[type="datetime-local"]'); if (dt && dt.showPicker) { try { dt.showPicker(); } catch (er) { /* not allowed here */ } }
   const t = e.target.closest('[data-act]'); if (!t || !A[t.dataset.act]) return;
